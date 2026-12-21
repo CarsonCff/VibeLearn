@@ -261,15 +261,37 @@ function historyQ(id){
 function verseQ(index,step){
   const [id,author,poem,pairs,desc]=poems[index]
   const choices=[...pairs.split(' ')[step].split('/')[mode]]
-  return {id,author,prompt:poem.replace(choices[0],'□'),choices,text:poem+' '+desc}
+  return {id,verseIndex:index,author,prompt:poem.replace(choices[0],'□'),choices,text:poem+' '+desc}
 }
 const roomNames={tang:'诗韵小阁 · 唐诗',song:'诗韵小阁 · 宋词',culture:'珍宝阁',all:'通史试炼台'}
+function verseRound(key){
+  const pool=poems.flatMap((p,index)=>(p[0]<12)===(key==='tang')?[verseQ(index,0),verseQ(index,1)]:[])
+  const list=[]
+  while(pool.length){
+    const previous=list.at(-1)?.verseIndex
+    const available=pool.filter(q=>q.verseIndex!==previous)
+    const source=available.length?available:pool
+    const q=source[Math.floor(Math.random()*source.length)]
+    list.push(q)
+    pool.splice(pool.indexOf(q),1)
+  }
+  return list
+}
 function practice(key){
-  const verses=shuffle(poems.flatMap((p,i)=>(p[0]<12)===(key==='tang')?[i]:[]))
   let list
   if(key==='tang'||key==='song'){
-    list=verses.flatMap(i=>[verseQ(i,0),verseQ(i,1)])
+    list=verseRound(key)
+    // 每次重新进入唐诗或宋词，都换一个开场题，避免补给后又看到上一轮的第一题。
+    const previous=player.lastVerseStart?.[key]
+    if(list.length>1&&list[0].verseIndex===previous){
+      const next=list.findIndex(q=>q.verseIndex!==previous)
+      ;[list[0],list[next]]=[list[next],list[0]]
+    }
+    player.lastVerseStart??={}
+    player.lastVerseStart[key]=list[0]?.verseIndex
+    save()
   }else{
+    const verses=shuffle(poems.flatMap((p,i)=>(p[0]<12)===(key==='tang')?[i]:[]))
     const pool=cards.filter(c=>key==='all'||!c.effect).map(c=>historyQ(c.id))
     if(key==='all') pool.push(...poems.map((_,i)=>verseQ(i,Math.floor(Math.random()*2))))
     list=shuffle(pool).slice(0,6)
