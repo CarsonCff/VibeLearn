@@ -261,34 +261,41 @@ function historyQ(id){
 function verseQ(index,step){
   const [id,author,poem,pairs,desc]=poems[index]
   const choices=[...pairs.split(' ')[step].split('/')[mode]]
-  return {id,verseIndex:index,author,prompt:poem.replace(choices[0],'□'),choices,text:poem+' '+desc}
+  return {id,verseIndex:index,step,signature:index+':'+step,author,prompt:poem.replace(choices[0],'□'),choices,text:poem+' '+desc}
 }
 const roomNames={tang:'诗韵小阁 · 唐诗',song:'诗韵小阁 · 宋词',culture:'珍宝阁',all:'通史试炼台'}
 function verseRound(key){
-  const pool=poems.flatMap((p,index)=>(p[0]<12)===(key==='tang')?[verseQ(index,0),verseQ(index,1)]:[])
+  const bank=poems.flatMap((p,index)=>(p[0]<12)===(key==='tang')?[verseQ(index,0),verseQ(index,1)]:[])
+  const roundSize=Math.min(5,new Set(bank.map(q=>q.verseIndex)).size)
+  const previous=new Set(player.lastVersePoems?.[key]||[])
+  player.verseQuestionHistory??={}
+  let history=new Set(player.verseQuestionHistory[key]||[])
+  let fresh=bank.filter(q=>!history.has(q.signature))
+  // 题库的一轮题目用完后才允许重新循环，避免刚进入答题就遇到旧题。
+  let withoutPrevious=fresh.filter(q=>!previous.has(q.verseIndex))
+  if(fresh.length<roundSize||withoutPrevious.length<roundSize){
+    history=new Set()
+    fresh=bank.filter(q=>!previous.has(q.verseIndex))
+  }
+  const pool=fresh
   const list=[]
-  while(pool.length){
-    const previous=list.at(-1)?.verseIndex
-    const available=pool.filter(q=>q.verseIndex!==previous)
+  while(list.length<roundSize&&pool.length){
+    const usedPoems=new Set(list.map(q=>q.verseIndex))
+    const available=pool.filter(q=>!usedPoems.has(q.verseIndex))
     const source=available.length?available:pool
     const q=source[Math.floor(Math.random()*source.length)]
     list.push(q)
     pool.splice(pool.indexOf(q),1)
   }
+  player.lastVersePoems??={}
+  player.lastVersePoems[key]=list.map(q=>q.verseIndex)
+  player.verseQuestionHistory[key]=[...history,...list.map(q=>q.signature)].slice(-bank.length)
   return list
 }
 function practice(key){
   let list
   if(key==='tang'||key==='song'){
     list=verseRound(key)
-    // 每次重新进入唐诗或宋词，都换一个开场题，避免补给后又看到上一轮的第一题。
-    const previous=player.lastVerseStart?.[key]
-    if(list.length>1&&list[0].verseIndex===previous){
-      const next=list.findIndex(q=>q.verseIndex!==previous)
-      ;[list[0],list[next]]=[list[next],list[0]]
-    }
-    player.lastVerseStart??={}
-    player.lastVerseStart[key]=list[0]?.verseIndex
     save()
   }else{
     const verses=shuffle(poems.flatMap((p,i)=>(p[0]<12)===(key==='tang')?[i]:[]))
