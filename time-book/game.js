@@ -258,14 +258,31 @@ function historyQ(id){
   const [cardId,prompt,options,text]=(mode?senior:junior)[id]
   return {id:cardId,prompt,choices:options.split(' '),text,picture:cardId%4===1||cardId%4===2}
 }
+const verseVariantCache={}
+const verseDistractors='天地人山水风云日月春秋花鸟江海高低远近红黄青白大小多少上下左右来去古今长短明暗清浊飞走看听说笑开关新旧冷暖'
+function verseVariants(index){
+  if(verseVariantCache[index]) return verseVariantCache[index]
+  const poem=poems[index][2], variants=[]
+  for(let pos=0;pos<poem.length&&variants.length<20;pos++){
+    if(/[\u4e00-\u9fff]/.test(poem[pos])) variants.push({pos,target:poem[pos]})
+  }
+  return verseVariantCache[index]=variants
+}
 function verseQ(index,step){
-  const [id,author,poem,pairs,desc]=poems[index]
-  const choices=[...pairs.split(' ')[step].split('/')[mode]]
-  return {id,verseIndex:index,step,signature:index+':'+step,author,prompt:poem.replace(choices[0],'□'),choices,text:poem+' '+desc}
+  const [id,author,poem,,desc]=poems[index]
+  const variant=verseVariants(index)[step%20]
+  const choices=[variant.target]
+  let offset=(index*7+step*3)%verseDistractors.length
+  while(choices.length<3){
+    const char=verseDistractors[(offset++)%verseDistractors.length]
+    if(char!==variant.target&&!choices.includes(char)) choices.push(char)
+  }
+  const prompt=poem.slice(0,variant.pos)+'□'+poem.slice(variant.pos+1)
+  return {id,verseIndex:index,step,signature:index+':'+step,author,prompt,choices,text:poem+' '+desc}
 }
 const roomNames={tang:'诗韵小阁 · 唐诗',song:'诗韵小阁 · 宋词',culture:'珍宝阁',all:'通史试炼台'}
 function verseRound(key){
-  const bank=poems.flatMap((p,index)=>(p[0]<12)===(key==='tang')?[verseQ(index,0),verseQ(index,1)]:[])
+  const bank=poems.flatMap((p,index)=>(p[0]<12)===(key==='tang')?Array.from({length:20},(_,step)=>verseQ(index,step)):[])
   const roundSize=Math.min(5,new Set(bank.map(q=>q.verseIndex)).size)
   const previous=new Set(player.lastVersePoems?.[key]||[])
   player.verseQuestionHistory??={}
