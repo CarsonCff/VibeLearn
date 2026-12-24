@@ -13,7 +13,10 @@ const tracked = new Set(execFileSync('git', ['ls-files', 'assets/english-3a'], {
 const ref = [...fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).map(f => path.join(ROOT, f)),
              ...fs.readdirSync(ASSETS).filter(f => f.endsWith('.js')).map(f => path.join(ASSETS, f))]
   .map(f => fs.readFileSync(f, 'utf8')).join('\n')
-const used = new Set(ref.match(/[0-9a-f]{16}\.(?:mp3|json)/g) || [])
+// 正则抓到的是裸 hash（mp3 就长这样），听力包的文件名还带 listen- 前缀，
+// 两种写法都放进集合，否则听力包会被当成孤儿全删掉。
+const used = new Set((ref.match(/[0-9a-f]{16}\.(?:mp3|json)/g) || [])
+  .flatMap(h => [h, 'listen-' + h]))
 
 let n = 0, bytes = 0
 const sweep = (dir, pred) => {
