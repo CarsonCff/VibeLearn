@@ -119,6 +119,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'dawn',
  title:'英语晨光小镇', grade:'四年级上册', icon:'🏡', key:'english-pep4a-1',
  blurb:'在家搭把手、认识新朋友、说说住的地方和天气。六站小镇，把日常说清楚。',
  edition:'人教 PEP', anchor:'english-pep',

@@ -44,7 +44,7 @@
      attempt(1)
    })
  }
- Promise.all([load(true,'assets/english-3a/pep4a-807399cf153ef715.css'),load(false,'assets/english-3a/pep4a-965d3f81c0ef2899.js?v=editions')]).then(function(){
+ Promise.all([load(true,'assets/english-3a/pep4a-d4994ba25836923c.css'),load(false,'assets/english-3a/pep4a-4b24fab6e2cca9e6.js?v=editions')]).then(function(){
    if(document.querySelector('#app .isle'))cover.remove()
    else issue('游戏未能启动，请换用系统浏览器打开。')
  },function(name){issue(name+'文件没有下载成功，请检查网络后重试。')})

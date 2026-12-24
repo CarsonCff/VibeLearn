@@ -85,6 +85,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'dusk',
  title:'英语年轮农场', grade:'六年级下册', icon:'🕰️', key:'english-pep6b-1',
  blurb:'一起开心、过传统节日、看今昔变化、聊伟大发明。四站年轮农场，英语收个尾。',
  edition:'人教 PEP', anchor:'english-pep',

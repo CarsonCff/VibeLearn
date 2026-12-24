@@ -153,6 +153,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'dawn',
  title:'英语云端王国·第二季', grade:'五年级上册', icon:'🌤️', key:'english-yl5a-1',
  blurb:'调作息、说心情、聊爱好、学砍价。飞回云端王国，用英语把日子安排明白。',
  edition:'苏教译林版', anchor:'english-yilin',

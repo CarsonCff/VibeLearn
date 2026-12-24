@@ -119,6 +119,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'wheat',
  title:'英语麦田农庄', grade:'四年级下册', icon:'🚜', key:'english-pep4b-1',
  blurb:'班规家规、上学的时间、逛街买东西、从农场到餐桌。六站农庄，规矩与数字一起学。',
  edition:'人教 PEP', anchor:'english-pep',

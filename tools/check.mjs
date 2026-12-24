@@ -1,7 +1,7 @@
 // 书稿结构校验：node tools/check.mjs <slug>（不给 slug 就全查）
 import fs from 'node:fs'
 import path from 'node:path'
-import { ROOT, evalData } from './lib.mjs'
+import { ROOT, evalData, TINTS } from './lib.mjs'
 
 const MAPS = {
   'map-e47b586914399b6d.webp': [[0,97],[414,96],[828,90],[1216,57],[0,455],[405,420],[790,422],[1204,403]],
@@ -28,6 +28,7 @@ for (const slug of slugs) {
   if (want < 4 || want > 8) errs.push(`单元数 ${want}，应在 4~8 之间`)
   if (!/^[一二三四五六]年级[上下]册$/.test(volume?.grade || '')) errs.push('grade 格式不对')
   if (!MAPS[volume?.map]) errs.push('map 不是已有的四张之一')
+  if (volume?.tint && !TINTS[volume.tint]) errs.push(`没有 ${volume.tint} 这个色调`)
   if (volume?.titles?.length !== want) errs.push('titles 个数对不上单元数')
   if (volume?.rooms?.length !== want + 1) errs.push('rooms 个数应为 单元数+1')
   if (volume?.modes) {

@@ -153,6 +153,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'dawn',
  title:'英语春日校园', grade:'四年级下册', icon:'🌱', key:'english-yl4b-1',
  blurb:'帮同学、守交规、点餐、做家务。八个校园角落走一遍，把身边的英语说顺。',
  edition:'苏教译林版', anchor:'english-yilin',

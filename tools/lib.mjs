@@ -102,3 +102,16 @@ export function saveCache(bank) {
 
 /** 判断一条文本该用英文音色还是中文音色：含汉字就走中文。 */
 export const isChinese = t => /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(t)
+
+// 同一张地图被好几册共用，靠色调区分。值是 ffmpeg 滤镜。
+export const TINTS = {
+  dawn:   'colorchannelmixer=rr=1.09:rg=.16:gg=.95:bb=.78:br=.07,eq=brightness=.06:contrast=1.03:saturation=1.1',
+  autumn: 'colorchannelmixer=rr=1:rg=.38:gg=.80:bb=.62,eq=saturation=1.06:gamma=1.04',
+  wheat:  'colorchannelmixer=rr=1:rg=.22:gg=.92:bb=.70,eq=brightness=.03:saturation=1.05',
+  dusk:   'colorchannelmixer=rr=1.06:rg=.18:gg=.74:gb=.06:bb=.70:br=.14,eq=brightness=-.09:contrast=1.12:saturation=.98',
+  night:  'colorchannelmixer=rr=.52:gg=.60:bb=1,eq=brightness=-.06:contrast=1.14:saturation=.9',
+  nebula: 'colorchannelmixer=rr=.92:rb=.18:gg=.68:bb=1:br=.14,eq=brightness=-.04:contrast=1.08:saturation=1.08',
+  candy:  'colorchannelmixer=rr=1.06:rb=.10:gg=.88:bb=1.04:br=.10,eq=brightness=.05:saturation=1.1',
+  sunset: 'colorchannelmixer=rr=1.08:rg=.18:gg=.86:bb=.68,eq=brightness=.03:saturation=1.12',
+  twilight: 'colorchannelmixer=rr=.86:rb=.24:gg=.60:bb=1:br=.12,eq=brightness=-.07:contrast=1.12:saturation=1',
+}

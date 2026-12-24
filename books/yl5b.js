@@ -153,6 +153,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'candy',
  title:'英语童话小镇', grade:'五年级下册', icon:'🏘️', key:'english-yl5b-1',
  blurb:'灰姑娘、问路、看医生、过春节。八个小镇角落走下来，把生活里的英语讲明白。',
  edition:'苏教译林版', anchor:'english-yilin',

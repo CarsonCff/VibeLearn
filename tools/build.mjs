@@ -10,7 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { ROOT, ASSETS, TEMPLATE_JS, TEMPLATE_CSS, split, evalData, derivedKeys, engineKeys, voiceBank, saveCache } from './lib.mjs'
+import { ROOT, ASSETS, TEMPLATE_JS, TEMPLATE_CSS, split, evalData, derivedKeys, engineKeys, voiceBank, saveCache , TINTS } from './lib.mjs'
 import { fill } from './synth.mjs'
 
 const slug = process.argv[2]
@@ -64,8 +64,19 @@ const packs = units.map(u => {
 console.log(`  音频包 ${packs.length} 个`)
 
 // ---- 4. 样式：共用样式 + 这册地图的低清占位图 ---------------------------------
-const mapAbs = path.join(ASSETS, volume.map)
+let mapFile = volume.map
+let mapAbs = path.join(ASSETS, mapFile)
 if (!fs.existsSync(mapAbs)) throw new Error('地图不存在：' + volume.map)
+// 同一张地图多册共用时，按 volume.tint 调出一张专属色调的副本
+if (volume.tint) {
+  if (!TINTS[volume.tint]) throw new Error('没有这个色调：' + volume.tint)
+  mapFile = volume.map.replace(/\.webp$/, `-${volume.tint}.webp`)
+  const out = path.join(ASSETS, mapFile)
+  if (!fs.existsSync(out))
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mapAbs, '-vf', TINTS[volume.tint],
+      '-q:v', '82', out], { stdio: 'pipe' })
+  mapAbs = out
+}
 const tiny = path.join(ROOT, 'tools', '_tiny.webp')
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mapAbs, '-vf', 'scale=84:-1',
   '-q:v', '38', tiny], { stdio: 'pipe' })
@@ -84,7 +95,7 @@ engine = engine
   .replaceAll("index.html#english-yilin", `index.html#${anchor}`)
   .replaceAll("${yilin?'苏教译林版':'人教 PEP'}", edition)
   .replace(/\{"map":"assets\/english-3a\/map-[a-z0-9]+\.webp"/,
-    `{"map":"assets/english-3a/${volume.map}"`)
+    `{"map":"assets/english-3a/${mapFile}"`)
 // 页码是按旧版版式推算的公式，新版教材对不上，宁可不显示。
 // volume.pages 给了就按给的来。
 engine = engine.replace(

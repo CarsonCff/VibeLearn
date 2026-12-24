@@ -119,6 +119,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'sunset',
  title:'英语奇遇岛·第二季', grade:'三年级下册', icon:'🏝️', key:'english-pep3b-1',
  blurb:'打招呼、讲礼貌、用五官去认识世界。六座小岛再闯一遍，英语越说越溜。',
  edition:'人教 PEP', anchor:'english-pep',

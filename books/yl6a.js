@@ -153,6 +153,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'autumn',
  title:'英语金色农庄', grade:'六年级上册', icon:'🌾', key:'english-yl6a-1',
  blurb:'尽力而为、讲诚实、护城市、看今昔。八段农庄故事，学会用英语表达想法。',
  edition:'苏教译林版', anchor:'english-yilin',

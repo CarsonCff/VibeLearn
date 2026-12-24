@@ -119,6 +119,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'nebula',
  title:'英语星河高塔', grade:'五年级上册', icon:'🌠', key:'english-pep5a-1',
  blurb:'不一样的朋友、说得出的心情、好习惯和好食物。登上星河高塔，比一比、说一说。',
  edition:'人教 PEP', anchor:'english-pep',

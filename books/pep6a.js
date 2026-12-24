@@ -119,6 +119,7 @@ const fieldNotes=[
 
 ;
 const volume={
+ tint:'autumn',
  title:'英语橡树小镇', grade:'六年级上册', icon:'🌳', key:'english-pep6a-1',
  blurb:'奇妙的地方、热闹的相聚、健康、零花钱和太空。六站橡树小镇，用英语讲大一点的话题。',
  edition:'人教 PEP', anchor:'english-pep',
