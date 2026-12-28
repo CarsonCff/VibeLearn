@@ -285,7 +285,7 @@ function shoot(e){
     el.innerHTML='<span class="weaponCore"></span>'
     const end=e.x+(i-(count-1)/2)*23
     // 下落子弹保留原有路线，但速度降为原来的三分之一，给玩家更多拦截时间。
-    const bolt={el,x:e.x,y:e.y,end,damage,fx,t:0,time:6*Math.max(.48,(77-e.y)/(rage?78:e.boss?52:44))}
+    const bolt={el,x:e.x,y:e.y,end,damage,fx,t:0,time:6*Math.max(.48,(68-e.y)/(rage?78:e.boss?52:44))}
     d.bolts.push(bolt)
     el.onpointerdown=()=>{
       if(modal.open) return
@@ -308,7 +308,7 @@ function fly(dt){
     if(b.t>=1){
       strike(b.damage,b.end,b.fx)
       b.el.remove()
-    }else move(b.el,b.x+(b.end-b.x)*b.t,b.y+(77-b.y)*b.t)
+    }else move(b.el,b.x+(b.end-b.x)*b.t,b.y+(68-b.y)*b.t)
   }
   duel.bolts=duel.bolts.filter(b=>b.el.isConnected)
 }
@@ -357,7 +357,7 @@ function fire(){
   if(!d.rounds[id]) return
   if(cards[id].effect) return cast(id)
   if(d.cooldown>0) return
-  if(!d.enemies.some(e=>e.hp>0)) return
+  if(!d.enemies.some(e=>e.hp>0)&&!d.bolts.some(b=>b.el.isConnected)) return
   d.cooldown=.32
   if(++d.count%5===0) repair(Math.ceil(cards[id].def/5))
   const poem=verse[id]
@@ -370,6 +370,17 @@ function fire(){
   d.shots.push({el,x:d.x,y:83,fx,damage:power(id)})
   tones([poem?988:659],.16)
   spend(id)
+}
+function autoBattle(dt){
+  const d=duel
+  if(d.left||d.right||modal.open) return
+  const bolt=d.bolts.filter(b=>b.el.isConnected).sort((a,b)=>b.y-a.y)[0]
+  const enemy=d.enemies.filter(e=>e.hp>0).sort((a,b)=>b.y-a.y)[0]
+  const target=bolt||enemy
+  if(!target) return
+  const dx=target.x-d.x
+  if(Math.abs(dx)>2) stepMovement(Math.sign(dx),Math.min(dt,.08))
+  if(Math.abs(dx)<=(bolt?9:(target.boss?12:7))) fire()
 }
 function tick(dt){
   const d=duel
@@ -404,9 +415,10 @@ function tick(dt){
     aimed||=aligned
   }
   d.aim.classList.toggle('locked',aimed)
-  const aimHint=$('.aimHint'),hint=aimed?'已对准 · 可连射':'左右移动，对准再攻击'
+  const aimHint=$('.aimHint'),hint=aimed?'自动瞄准 · 连续攻击':'自动追踪目标'
   if(aimHint.textContent!==hint) aimHint.textContent=hint
   d.cooldown-=dt
+  autoBattle(dt)
   if(d.holding) fire()
   for(const shot of d.shots){
     const {el}=shot,nextY=shot.y-115*dt
