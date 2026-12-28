@@ -278,13 +278,14 @@ function shoot(e){
   e.shoot=e.boss?(rage?.7:1.85-d.rank*.12):mode?1.85:2.25
   const count=e.boss?(d.rank>=6?3:era===5?2:1):1
   const damage=e.boss?Math.ceil((11+d.rank)/count):(mode?4:3)+Math.floor(d.rank/4)
-  const fx=e.boss?enemyFX[era]:'fire'
+  const fx=e.boss?enemyFX[era]:enemyFX[(era+e.lane+e.y|0)%enemyFX.length]
   flash('muzzle enemyMuzzle fx-'+fx,e.x,e.y)
   for(let i=0;i<count;i++){
     const el=element('bolt fx-'+fx+(e.boss?' heavy':''),e.x,e.y)
     el.innerHTML='<span class="weaponCore"></span>'
     const end=e.x+(i-(count-1)/2)*23
-    const bolt={el,x:e.x,y:e.y,end,damage,fx,t:0,time:2*Math.max(.48,(77-e.y)/(rage?78:e.boss?52:44))}
+    // 下落子弹保留原有路线，但速度降为原来的三分之一，给玩家更多拦截时间。
+    const bolt={el,x:e.x,y:e.y,end,damage,fx,t:0,time:6*Math.max(.48,(77-e.y)/(rage?78:e.boss?52:44))}
     d.bolts.push(bolt)
     el.onpointerdown=()=>{
       if(modal.open) return
@@ -410,7 +411,13 @@ function tick(dt){
   for(const shot of d.shots){
     const {el}=shot,nextY=shot.y-115*dt
     const target=d.enemies.filter(e=>e.hp>0&&Math.abs(e.x-shot.x)<(e.boss?12:7)&&e.y+4>=nextY&&e.y-4<=shot.y).sort((a,b)=>b.y-a.y)[0]
-    if(target){
+    const boltTarget=d.bolts.filter(b=>b.el.isConnected&&Math.abs(b.x-shot.x)<9&&b.y-5<=shot.y&&b.y+5>=nextY).sort((a,b)=>b.y-a.y)[0]
+    if(boltTarget&&(!target||boltTarget.y>target.y)){
+      impact(boltTarget.fx,boltTarget.x,boltTarget.y)
+      boltTarget.el.remove()
+      flash('points',boltTarget.x,boltTarget.y-4,'拦截')
+      el.remove()
+    }else if(target){
       impact(shot.fx,shot.x,target.y)
       hurt(target,shot.damage)
       el.remove()
