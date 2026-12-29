@@ -69,6 +69,7 @@ const volume={
 
 右边四个考的是时刻、星期、颜色、水果，**只给三四年级用**；
 五六年级只能用左边那几个（会被 check 拦下）。
+`pictures` 那一关至少要有 6 个词有图，不够就在 `tools/lib.mjs` 的 `PICTURES` 里补（check 也会拦）。
 另外五六年级**必须显式写 `modes`**，因为 8 单元不写时的默认序列里有 `clockGame` 和 `weekGame`。
 
 ## 5. landmarks

@@ -104,6 +104,26 @@ export function saveCache(bank) {
 export const isChinese = t => /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(t)
 
 // 同一张地图被好几册共用，靠色调区分。值是 ffmpeg 滤镜。
+// “看图猜”（pictures）的补充图库，和引擎自带的合在一起用。只收一眼能认出来的；
+// 同一关里容易混的词别都收（比如 vegetable 和 carrot）。国旗在 Windows 上显示不出来，不用。
+export const PICTURES = {
+  eye: '👁️', ear: '👂', nose: '👃', hand: '✋', mouth: '👄', listen: '🎧', quiet: '🤫',
+  book: '📖', pen: '🖊️', pencil: '✏️', ruler: '📏', glass: '🔍', paint: '🎨', brush: '🖌️', pin: '📌', schoolbag: '🎒',
+  rainbow: '🌈', cloud: '☁️', moon: '🌙', snow: '❄️', snowman: '⛄', water: '💧', hill: '⛰️', world: '🌍', spring: '🌸', autumn: '🍂',
+  tree: '🌳', flower: '🌼', sunflower: '🌻', mushroom: '🍄', butterfly: '🦋', bird: '🐦', fox: '🦊', hedgehog: '🦔', kangaroo: '🦘',
+  house: '🏡', city: '🏙️', shop: '🏪', school: '🏫', hospital: '🏥', cinema: '🎬', farm: '🚜', bridge: '🌉', road: '🛣️',
+  door: '🚪', bed: '🛏️', box: '📦', bin: '🗑️', seat: '💺', bell: '🔔', key: '🔑', light: '💡', clock: '🕐', wait: '⏳', calendar: '📅',
+  computer: '💻', phone: '📱', printing: '🖨️', compass: '🧭', paper: '📄', list: '📝', flag: '🚩', sign: '🚸', stop: '🛑', danger: '⚠️', noise: '🔊',
+  bike: '🚲', car: '🚗', bus: '🚌', travel: '✈️', pack: '🧳', America: '🗽',
+  rice: '🍚', noodles: '🍜', beef: '🥩', soup: '🥣', salad: '🥗', apple: '🍎', lemon: '🍋', strawberry: '🍓', cake: '🍰', tea: '🍵', drink: '🥤',
+  picnic: '🧺', basket: '🧺', fork: '🍴', dumpling: '🥟', mooncake: '🥮', lantern: '🏮', firework: '🎆', 'red packet': '🧧', balloon: '🎈',
+  sleep: '😴', ill: '🤒', hurt: '🤕', strong: '💪', medicine: '💊', family: '👪',
+  farmer: '👨‍🌾', doctor: '👩‍⚕️', cook: '👨‍🍳', teacher: '👩‍🏫', worker: '👷', 'police officer': '👮',
+  scientist: '👨‍🔬', painter: '👨‍🎨', writer: '✍️', hero: '🦸',
+  hat: '👒', boots: '👢', scarf: '🧣', sock: '🧦', helmet: '⛑️', money: '💰', goal: '🥅',
+  red: '❤️', green: '💚', six: '6️⃣', nine: '9️⃣', zero: '0️⃣',
+}
+
 export const TINTS = {
   dawn:   'colorchannelmixer=rr=1.09:rg=.16:gg=.95:bb=.78:br=.07,eq=brightness=.06:contrast=1.03:saturation=1.1',
   autumn: 'colorchannelmixer=rr=1:rg=.38:gg=.80:bb=.62,eq=saturation=1.06:gamma=1.04',

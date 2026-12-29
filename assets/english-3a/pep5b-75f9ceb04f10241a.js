@@ -381,7 +381,7 @@ function speakProject(){
 ;
 const springBook=volume.grade==='三年级下册'
 const journeyModes=[pictures,post,floaters,memory,flight,pictures,storm]
-const picturesByWord={
+const picturesByWord={...{"eye":"👁️","ear":"👂","nose":"👃","hand":"✋","mouth":"👄","listen":"🎧","quiet":"🤫","book":"📖","pen":"🖊️","pencil":"✏️","ruler":"📏","glass":"🔍","paint":"🎨","brush":"🖌️","pin":"📌","schoolbag":"🎒","rainbow":"🌈","cloud":"☁️","moon":"🌙","snow":"❄️","snowman":"⛄","water":"💧","hill":"⛰️","world":"🌍","spring":"🌸","autumn":"🍂","tree":"🌳","flower":"🌼","sunflower":"🌻","mushroom":"🍄","butterfly":"🦋","bird":"🐦","fox":"🦊","hedgehog":"🦔","kangaroo":"🦘","house":"🏡","city":"🏙️","shop":"🏪","school":"🏫","hospital":"🏥","cinema":"🎬","farm":"🚜","bridge":"🌉","road":"🛣️","door":"🚪","bed":"🛏️","box":"📦","bin":"🗑️","seat":"💺","bell":"🔔","key":"🔑","light":"💡","clock":"🕐","wait":"⏳","calendar":"📅","computer":"💻","phone":"📱","printing":"🖨️","compass":"🧭","paper":"📄","list":"📝","flag":"🚩","sign":"🚸","stop":"🛑","danger":"⚠️","noise":"🔊","bike":"🚲","car":"🚗","bus":"🚌","travel":"✈️","pack":"🧳","America":"🗽","rice":"🍚","noodles":"🍜","beef":"🥩","soup":"🥣","salad":"🥗","apple":"🍎","lemon":"🍋","strawberry":"🍓","cake":"🍰","tea":"🍵","drink":"🥤","picnic":"🧺","basket":"🧺","fork":"🍴","dumpling":"🥟","mooncake":"🥮","lantern":"🏮","firework":"🎆","red packet":"🧧","balloon":"🎈","sleep":"😴","ill":"🤒","hurt":"🤕","strong":"💪","medicine":"💊","family":"👪","farmer":"👨‍🌾","doctor":"👩‍⚕️","cook":"👨‍🍳","teacher":"👩‍🏫","worker":"👷","police officer":"👮","scientist":"👨‍🔬","painter":"👨‍🎨","writer":"✍️","hero":"🦸","hat":"👒","boots":"👢","scarf":"🧣","sock":"🧦","helmet":"⛑️","money":"💰","goal":"🥅","red":"❤️","green":"💚","six":"6️⃣","nine":"9️⃣","zero":"0️⃣"},
  cow:'🐄',chicken:'🐓',sheep:'🐑',rabbit:'🐇',pig:'🐖',carrot:'🥕',duck:'🦆',
  elephant:'🐘',panda:'🐼',lion:'🦁',tiger:'🐯',monkey:'🐒',bear:'🐻',fish:'🐟',giraffe:'🦒',
  football:'⚽',basketball:'🏀','ping-pong':'🏓',run:'🏃',swim:'🏊',skate:'⛸️',
@@ -389,7 +389,7 @@ const picturesByWord={
 }
 function pictures(g){
  const hide=g.id===5||g.id===7
- const bag=shuffle(wordBank(units[g.id]).filter(([w])=>picturesByWord[w]))
+ const bag=shuffle(wordBank(units[g.id]).filter(([w])=>picturesByWord[w])).slice(0,9)
  g.goal=g.hard?bag.length:6
  function deal(){
   const [w,c]=bag[g.hits]
@@ -464,13 +464,7 @@ function weekGame(g){
 }
 // Children assemble a voiced scene from the four units in each project.
 function projects(mode=0){
- const [title,task]=(springBook?[
-  ['A good student','选台词，演一演准备文具、打扫教室、遵守规则和课间活动。'],
-  ['My nature park','挑选公园里的水果、农场、动物和颜色，用对话当小导游。']
- ]:[
-  ['My weekly plan','选出学科、作息、星期和运动对话，向同桌介绍一周生活。'],
-  ['A puppet show','从玩具、天气、季节和服装中选台词，和伙伴轮流扮演角色。']
- ])[mode]
+ const title=['前半册小剧场','后半册小剧场'][mode],task='给每个单元选一段对话，和伙伴轮流扮演角色。'
  const group=units.slice(mode*3,mode*3+3)
  const parts=group.map((u,i)=>{
   const n=i+3*mode,p=state.script?.[n]||0,[q,c,a,d]=u.lines[p]

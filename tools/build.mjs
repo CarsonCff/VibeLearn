@@ -10,7 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { ROOT, ASSETS, TEMPLATE_JS, TEMPLATE_CSS, split, evalData, derivedKeys, engineKeys, voiceBank, saveCache , TINTS } from './lib.mjs'
+import { ROOT, ASSETS, TEMPLATE_JS, TEMPLATE_CSS, split, evalData, derivedKeys, engineKeys, voiceBank, saveCache, TINTS, PICTURES } from './lib.mjs'
 import { fill } from './synth.mjs'
 
 const slug = process.argv[2]
@@ -107,11 +107,20 @@ if (volume.modes) {
   engine = engine.replace(/const journeyModes=[^\n]*/, `const journeyModes=[${list}]`)
 }
 // 创作工坊分两组，前后各半册，和 account.js 的锁对齐：译林 4+4，人教 3+3。
+// 模板里的标题和提示写的是译林四上的内容，换成各册通用的。
 const half = Math.ceil(units.length / 2)
-engine = engine
-  .replace('units.slice(mode*4,mode*4+4)', `units.slice(mode*${half},mode*${half}+${half})`)
-  .replace('const n=i+4*mode,', `const n=i+${half}*mode,`)
-  .replace('projects(Math.floor(n/4))', `projects(Math.floor(n/${half}))`)
+const sub = (from, to) => {
+  if (engine.split(from).length !== 2) throw new Error('引擎里找不到：' + from)
+  engine = engine.replace(from, () => to)
+}
+sub('units.slice(mode*4,mode*4+4)', `units.slice(mode*${half},mode*${half}+${half})`)
+sub('const n=i+4*mode,', `const n=i+${half}*mode,`)
+sub('projects(Math.floor(n/4))', `projects(Math.floor(n/${half}))`)
+sub(engine.match(/const \[title,task\]=[\s\S]*?\)\[mode\]/)?.[0],
+  "const title=['前半册小剧场','后半册小剧场'][mode],task='给每个单元选一段对话，和伙伴轮流扮演角色。'")
+// 看图猜：补上各册单词的图。图多了以后，高手挑战一局最多 9 题。
+sub('const picturesByWord={', 'const picturesByWord={...' + JSON.stringify(PICTURES) + ',')
+sub('filter(([w])=>picturesByWord[w]))', 'filter(([w])=>picturesByWord[w])).slice(0,9)')
 
 // ---- 6. 落盘 ----------------------------------------------------------------
 const data = bookSrc.trimEnd() + '\n' +

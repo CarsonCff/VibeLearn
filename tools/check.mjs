@@ -1,7 +1,7 @@
 // 书稿结构校验：node tools/check.mjs <slug>（不给 slug 就全查）
 import fs from 'node:fs'
 import path from 'node:path'
-import { ROOT, evalData, TINTS } from './lib.mjs'
+import { ROOT, TEMPLATE_JS, evalData, split, TINTS, PICTURES } from './lib.mjs'
 
 const MAPS = {
   'map-e47b586914399b6d.webp': [[0,97],[414,96],[828,90],[1216,57],[0,455],[405,420],[790,422],[1204,403]],
@@ -11,6 +11,9 @@ const MAPS = {
 }
 const FIXED = ['orchard', 'rainbow', 'clockGame', 'weekGame']
 const MODES = ['flight','memory','pictures','floaters','post','orchard','rainbow','clockGame','weekGame','storm']
+
+// 引擎自带的图库 + 补充图库
+const pictures = { ...new Function('return ' + split(TEMPLATE_JS).engine.match(/picturesByWord=(\{[^}]*\})/)[1])(), ...PICTURES }
 
 let bad = 0
 const slugs = process.argv[2] ? [process.argv[2]]
@@ -63,6 +66,12 @@ for (const slug of slugs) {
       errs.push(`${at} 裁剪坐标 [${u.crop.slice(0, 2)}] 不在这张图的场景列表里`)
     if (seenTitle.has(u.title)) errs.push(`${at} 单元名和前面重复`)
     seenTitle.add(u.title)
+    if (volume.modes?.[i] === 'pictures') {
+      const words = new Set([...u.words, ...u.finds.map(f => f.slice(2, 4)), ...u.letters.map(l => l.slice(1))].map(w => w[0]))
+      const icons = [...words].filter(w => pictures[w]).map(w => pictures[w])
+      if (icons.length < 6) errs.push(`${at} 看图猜只有 ${icons.length} 个词有图，至少要 6 个：在 lib.mjs 的 PICTURES 里补`)
+      if (new Set(icons).size < icons.length) errs.push(`${at} 看图猜有两个词用了同一张图`)
+    }
   })
   // 干扰句是选择题的错误项：必须是一句本册词汇写得出的完整英文，且不能和本单元的正确句重复
   units.forEach((u, i) => {
