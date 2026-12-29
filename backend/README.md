@@ -1,9 +1,9 @@
-# VibeLearn 网页微信登录
+# VibeLearn 网页账号
 
-仅使用微信开放平台的网站应用。云函数 wechatLogin 通过 HTTPS 路由 /wechat-login 接收表单 POST，GitHub Pages 上的 wechat.html 负责清理回调地址并回到原课程。正式回调地址为 https://carsoncff.github.io/VibeLearn/wechat.html 。更换域名时同步更新云函数中的 origin 和 redirect、浏览器端的返回路径检查和开放平台登记信息。
+GitHub Pages 负责课件和表单。用户名账号由上海 CloudBase 环境中的 webAccount 云函数及 PostgreSQL 的 vl_private 架构管理。没有启用邮箱、手机号、微信或密码找回。请使用昵称，不要在用户名中填写个人信息。学习记录仍由原课程保存在本机。
 
-微信网站应用审核通过并获得网站微信登录权限后，在 CloudBase 的 wechatLogin 函数环境变量中配置 WX_APP_ID 和 WX_APP_SECRET。不要提交密钥，更新函数时保留已有变量。云函数使用 Nodejs24.11，入口 index.main，无第三方依赖。密钥轮换会让已有会话失效。
-
-执行 node --test backend/wechat.test.js 进行离线检查。正式开放前在测试构建中启用 assets/account.js 的 enabled，真实测试首次扫码、取消授权、回到课程、刷新与退出，再开启正式开关。默认保持关闭，未获授权时不限制课程。站点和源码均公开，前端单元限制仅用于站内引导。
-
-仅使用微信返回的应用内标识生成固定的学习身份，不读取昵称、头像或手机号。没有在数据库建立个人资料，也不保存微信令牌。课程会话只在浏览器当前标签页的 sessionStorage 中保存，两小时到期。退出清除本地会话，已复制的有效凭证到期前仍可验证。该凭证仅用于当前公开课程入口，不应用于私人数据或付费权益。
+- 入口脚本为 assets/account.js。游客可访问每册前半部分，奇数向上取整。课程源码是公开的，限制仅用于站内入口。
+- 云函数使用 Nodejs24.11，入口 index.main，通过 HTTPS 路由 /web-account 接收表单 POST。只允许 https://carsoncff.github.io 读取跨域响应。更换域名时需同步更新允许来源。
+- 部署时在云函数环境变量中保存 VL_PUB（Publishable Key）及 VL_AUTH（32 个随机字节转成十六进制）。将 VL_AUTH 文本的 SHA-256 小写十六进制摘要替换 webAccount.sql 的 __KEY_HASH__ 后执行 SQL。不要把真实配置或用户凭据提交到仓库。轮换时同步更新数据库摘要与函数变量。
+- 服务端使用随机盐和 scrypt 存储密码摘要，随机会话凭据有效期两小时。前端仅使用 sessionStorage，退出会在数据库注销当前会话。数据库只保存会话摘要。注册及登录按用户名、来源和总量限流。过期记录在下次登录或注册请求时清理。
+- 测试命令为 node --test backend/*.test.js。微信网站应用暂未启用，旧回调仅为后续接入保留。
