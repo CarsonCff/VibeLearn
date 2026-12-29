@@ -1,0 +1,27 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const crypto=require('node:crypto')
+const {main}=require('./wechatLogin')
+test('未经配置不可登录，回调校验与课程会话', async t=>{
+  delete process.env.WX_APP_SECRET
+  assert.equal((await main({})).statusCode,503)
+  process.env.WX_APP_ID='wx0123456789abcdef'
+  process.env.WX_APP_SECRET=crypto.randomBytes(20).toString('hex')
+  const verifier=crypto.randomBytes(32).toString('hex')
+  const challenge=crypto.createHash('sha256').update(verifier).digest('hex')
+  const {state,url}=JSON.parse((await main({action:'start',challenge})).body)
+  assert.equal(new URL(url).searchParams.get('redirect_uri'),'https://carsoncff.github.io/VibeLearn/wechat.html')
+  const exchange={action:'exchange',state,verifier,code:'testcode'}
+  const mock=t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>({openid:'example',access_token:'dummy'})}))
+  assert.equal((await main({...exchange,verifier:challenge})).statusCode,401)
+  assert.equal((await main({...exchange,state:'0000000000'+state.slice(10)})).statusCode,401)
+  assert.equal(mock.mock.callCount(),0)
+  const {session,expires}=JSON.parse((await main(exchange)).body)
+  assert.ok(!session.includes('example'))
+  assert.equal((await main({action:'verify',session})).statusCode,200)
+  assert.equal((await main({action:'verify',session:'0'.repeat(64)+session.slice(64)})).statusCode,401)
+  mock.mock.mockImplementation(async()=>({ok:true,json:async()=>({errcode:40163})}))
+  assert.equal((await main(exchange)).statusCode,401)
+  t.mock.method(Date,'now',()=>expires)
+  assert.equal((await main({action:'verify',session})).statusCode,401)
+})
