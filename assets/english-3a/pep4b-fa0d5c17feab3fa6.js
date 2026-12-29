@@ -471,9 +471,9 @@ function projects(mode=0){
   ['My weekly plan','选出学科、作息、星期和运动对话，向同桌介绍一周生活。'],
   ['A puppet show','从玩具、天气、季节和服装中选台词，和伙伴轮流扮演角色。']
  ])[mode]
- const group=units.slice(mode*4,mode*4+4)
+ const group=units.slice(mode*3,mode*3+3)
  const parts=group.map((u,i)=>{
-  const n=i+4*mode,p=state.script?.[n]||0,[q,c,a,d]=u.lines[p]
+  const n=i+3*mode,p=state.script?.[n]||0,[q,c,a,d]=u.lines[p]
   return '<section><strong>'+u.theme+'</strong><div class="cast">'+u.lines.map((_,j)=>btn('cast '+(10*n+j),'台词 '+(j+1),p===j?'active':'')).join('')+'</div>'+sayBtn(q,'🐰 '+q)+'<small>'+c+'</small>'+sayBtn(a,'🦊 '+a)+'<small>'+d+'</small></section>'
  })
  panel('创作工坊','<div class="work"><nav>'+['Project 1','Project 2'].map((t,i)=>btn('projects '+i,t,i===mode?'active':'')).join('')+'</nav><h3>'+title+'</h3><p>'+task+'</p>'+btn('speech',icon('play')+'听完整表演','cta')+parts.join('')+'</div>')
@@ -483,7 +483,7 @@ function pick(code){
  state.script=state.script||{}
  state.script[n]=code%10
  save()
- projects(Math.floor(n/4))
+ projects(Math.floor(n/3))
  view.scrollTop=top
  say(units[n].lines[code%10][0])
 }

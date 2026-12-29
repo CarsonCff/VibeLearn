@@ -106,6 +106,12 @@ if (volume.modes) {
   if (!/const journeyModes=/.test(engine)) throw new Error('引擎里找不到 journeyModes')
   engine = engine.replace(/const journeyModes=[^\n]*/, `const journeyModes=[${list}]`)
 }
+// 创作工坊分两组，前后各半册，和 account.js 的锁对齐：译林 4+4，人教 3+3。
+const half = Math.ceil(units.length / 2)
+engine = engine
+  .replace('units.slice(mode*4,mode*4+4)', `units.slice(mode*${half},mode*${half}+${half})`)
+  .replace('const n=i+4*mode,', `const n=i+${half}*mode,`)
+  .replace('projects(Math.floor(n/4))', `projects(Math.floor(n/${half}))`)
 
 // ---- 6. 落盘 ----------------------------------------------------------------
 const data = bookSrc.trimEnd() + '\n' +

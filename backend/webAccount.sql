@@ -16,6 +16,10 @@ create table if not exists vl_private.orders(
  subject text not null check(subject in ('yuwen','math','english')),
  status text not null default 'new' check(status in ('new','claimed','paid','rejected')),
  created_at timestamptz not null default now(), claimed_at timestamptz, unique(username,subject));
+-- 网页上收到的建议。不登录也能提，username 可为空。done 表示已处理，不再列出。
+create table if not exists vl_private.suggestions(
+ id int generated always as identity primary key, username text references vl_private.users,
+ page text not null, body text not null, created_at timestamptz not null default now(), done boolean not null default false);
 revoke all on all tables in schema vl_private from public, anon, authenticated;
 create or replace function public.vl_account(payload jsonb) returns jsonb
 language plpgsql security definer set search_path=pg_catalog,vl_private as $fn$
@@ -31,16 +35,23 @@ begin
  if encode(sha256(convert_to(coalesce(payload->>'key',''),'UTF8')),'hex') <> '__KEY_HASH__' then
    raise insufficient_privilege;
  end if;
- if op='begin' then
+ if op in ('begin','suggest') then
    delete from throttles where until_at<=now();
    delete from sessions where expires<=now();
-   foreach b in array array['all','client:'||(payload->>'client'),'user:'||u] loop
-     insert into throttles values(b,1,now()+case when b='all' then interval '1 minute' else interval '10 minutes' end)
+   foreach b in array case when op='begin' then array['all','client:'||(payload->>'client'),'user:'||u]
+     else array['tip:'||(payload->>'client'),'tips'] end loop
+     insert into throttles values(b,1,now()+case b when 'all' then interval '1 minute' when 'tips' then interval '1 day' else interval '10 minutes' end)
      on conflict(bucket) do update set hits=throttles.hits+1 returning hits into n;
-     if n>(case when b='all' then 150 when b like 'client:%' then 45 else 10 end) then
+     if n>(case when b='all' then 150 when b='tips' then 500 when b like 'client:%' then 45 else 10 end) then
        return '{"limited":true}'::jsonb;
      end if;
    end loop;
+   -- 每天前 30 条发邮件，再多只存不发，免得邮箱被刷屏
+   if op='suggest' then
+     insert into suggestions(username,page,body)
+       values((select username from sessions where sid=s),payload->>'page',payload->>'text') returning username into u;
+     return jsonb_build_object('name',u,'mail',n<=30);
+   end if;
    select salt,digest into rec from users where username=u;
    return jsonb_build_object('salt',rec.salt,'digest',rec.digest);
  elsif op in ('register','login') then
@@ -56,10 +67,10 @@ begin
  elsif op='logout' then
    delete from sessions where sid=s;
    return '{"ok":true}'::jsonb;
- elsif op in ('order','claim','orders','review') then
+ elsif op in ('order','claim','orders','review','suggestions','resolve') then
    select username into u from sessions where sid=s and expires>now();
    if u is null then return '{}'::jsonb; end if;
-   if op in ('orders','review') and u is distinct from payload->>'admin' then
+   if op not in ('order','claim') and u is distinct from payload->>'admin' then
      return '{"denied":true}'::jsonb;
    end if;
    if op='order' then
@@ -69,6 +80,11 @@ begin
      update orders set status='claimed',claimed_at=coalesce(claimed_at,now())
        where username=u and subject=payload->>'subject' and status in ('new','rejected');
      fresh:=found;
+   elsif op in ('suggestions','resolve') then
+     update suggestions set done=true where op='resolve' and id=(payload->>'id')::int;
+     return jsonb_build_object('list',(select coalesce(jsonb_agg(t),'[]') from (
+       select id,username as name,page,body,floor(extract(epoch from created_at)*1000) as at
+       from suggestions where not done order by id desc limit 200) t));
    else
      if op='review' then
        update orders set status=payload->>'status' where code=payload->>'code' and status<>'new';

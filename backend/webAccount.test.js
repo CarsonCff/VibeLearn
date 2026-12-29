@@ -54,3 +54,28 @@ test('点“我已付款”只发一封提醒，发信失败不影响开通',asy
   fresh=broken=true
   assert.equal((await claim()).statusCode,200)
 })
+test('不登录也能提建议，发邮件受限额控制，发信失败不影响保存',async t=>{
+  Object.assign(process.env,{VL_AUTH:'test',VL_PUB:'test',VL_MAIL_USER:'me@qq.com',VL_MAIL_PASS:'x'})
+  const mailer=require(require.resolve('nodemailer',{paths:[__dirname+'/webAccount']}))
+  const sent=[],saved=[]
+  let out={mail:true,name:null},broken=false
+  t.mock.method(console,'error',()=>{})
+  t.mock.method(mailer,'createTransport',()=>({sendMail:async m=>{if(broken)throw Error('down');sent.push(m)}}))
+  t.mock.method(global,'fetch',async(url,req)=>{saved.push(JSON.parse(req.body).payload);return {ok:true,json:async()=>out}})
+  const suggest=async more=>(await main({action:'suggest',text:'第 9 题\n答案不对',page:'四上数学',...more})).statusCode
+  for(const text of ['',' \n ','字'.repeat(501),undefined])assert.equal(await suggest({text}),400)
+  assert.equal(saved.length,0)
+  assert.equal(await suggest(),200)
+  assert.deepEqual([saved[0].op,saved[0].text,saved[0].sid],['suggest','第 9 题\n答案不对',null])
+  assert.equal(sent[0].subject,'新建议：第 9 题 答案不对')
+  assert.match(sent[0].text,/页面：四上数学\n来自：游客/)
+  out={mail:false}
+  assert.equal(await suggest(),200)
+  assert.equal(sent.length,1)
+  out={mail:true}
+  broken=true
+  assert.equal(await suggest({session:'0'.repeat(64)}),200)
+  assert.equal(saved.at(-1).sid.length,64)
+  out={limited:true}
+  assert.equal(await suggest(),429)
+})
