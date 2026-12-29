@@ -34,3 +34,23 @@ test('账号格式、弱密码、服务端会话与退出',async t=>{
   assert.equal((await main({action:'logout',session})).statusCode,200)
   assert.equal((await main({action:'verify',session})).statusCode,401)
 })
+test('点“我已付款”只发一封提醒，发信失败不影响开通',async t=>{
+  Object.assign(process.env,{VL_AUTH:'test',VL_PUB:'test',VL_MAIL_USER:'me@qq.com',VL_MAIL_PASS:'x'})
+  const mailer=require(require.resolve('nodemailer',{paths:[__dirname+'/webAccount']}))
+  const sent=[]
+  let fresh=true,broken=false
+  t.mock.method(console,'error',()=>{})
+  t.mock.method(mailer,'createTransport',o=>({sendMail:async m=>{if(broken)throw Error('down');sent.push({host:o.host,...m})}}))
+  t.mock.method(global,'fetch',async()=>({ok:true,json:async()=>({name:'kid',fresh,orders:{math:{code:'012345',open:true}}})}))
+  const claim=()=>main({action:'claim',session:'0'.repeat(64),subject:'math'})
+  assert.equal((await claim()).statusCode,200)
+  assert.equal(sent.length,1)
+  assert.equal(sent[0].host,'smtp.qq.com')
+  assert.equal(sent[0].to,'me@qq.com')
+  assert.match(sent[0].subject,/012345（数学）/)
+  fresh=false
+  await claim()
+  assert.equal(sent.length,1)
+  fresh=broken=true
+  assert.equal((await claim()).statusCode,200)
+})

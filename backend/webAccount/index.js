@@ -12,14 +12,27 @@ const reply = (statusCode,data) => ({isBase64Encoded:false,statusCode,headers,bo
 const digest = value => crypto.createHash('sha256').update(value).digest('hex')
 const random = () => crypto.randomBytes(32).toString('hex')
 async function db(params) {
-  const {VL_AUTH:key,VL_PUB:apikey} = process.env
+  const {VL_AUTH:key,VL_PUB:apikey,VL_ADMIN:admin} = process.env
   if (!key || !apikey) throw Error('config')
   const res = await fetch(rpc,{
     method:'POST',headers:{'Content-Type':'application/json',apikey,Authorization:'Bearer '+apikey},
-    body:JSON.stringify({payload:{...params,key}}),redirect:'error',signal:AbortSignal.timeout(4900)
+    body:JSON.stringify({payload:{...params,key,admin}}),redirect:'error',signal:AbortSignal.timeout(4900)
   })
   if(!res.ok) throw Error('storage')
   return res.json()
+}
+// 有人点“我已付款”时，用自己的邮箱给自己发一封提醒。发信失败不影响开通。
+async function notify(name,subject,code) {
+  const {VL_MAIL_USER:user,VL_MAIL_PASS:pass,VL_MAIL_HOST:host} = process.env
+  if(!user || !pass) return
+  const title={yuwen:'语文',math:'数学',english:'英语'}[subject]
+  try {
+    await require('nodemailer').createTransport({
+      host:host||'smtp.'+user.split('@')[1],port:465,secure:true,auth:{user,pass},
+      connectionTimeout:4000,greetingTimeout:4000,socketTimeout:4000
+    }).sendMail({from:user,to:user,subject:`待核对付款 1 元：${code}（${title}）`,
+      text:`用户 ${name} 说已付 1 元解锁${title}，订单号 ${code}。\n\n这封邮件不代表钱已到账。请在微信或支付宝账单里找备注为 ${code} 的 1 元，再到网站“我的账号 → 核对付款”里确认：\nhttps://carsoncff.github.io/VibeLearn/\n\n已先开通 24 小时，不处理会自动锁上。`})
+  } catch(err) { console.error('mail',err.code||err.message) }
 }
 function strong(password,name) {
   const p=password.toLowerCase()
@@ -31,10 +44,15 @@ function strong(password,name) {
 exports.main = async (event={}) => {
   try {
     const {action,session,password}=event
-    if(action==='logout'||action==='verify'){
+    if(['logout','verify','order','claim','orders','review'].includes(action)){
       if(typeof session!=='string'||!/^[0-9a-f]{64}$/.test(session)) return reply(401,{error:'expired'})
-      const data=await db({op:action,sid:digest(session)})
-      return action==='logout'||data.name ? reply(200,data) : reply(401,{error:'expired'})
+      const {subject,code,status}=event
+      if(['order','claim'].includes(action)&&!['yuwen','math','english'].includes(subject))return reply(400,{error:'invalid'})
+      if(action==='review'&&(!/^\d{6}$/.test(code)||!['paid','rejected'].includes(status)))return reply(400,{error:'invalid'})
+      const data=await db({op:action,sid:digest(session),subject,code,status})
+      if(data.fresh)await notify(data.name,subject,data.orders[subject].code)
+      if(data.denied)return reply(403,{error:'denied'})
+      return action==='logout'||data.name||data.list ? reply(200,data) : reply(401,{error:'expired'})
     }
     if(!['login','register'].includes(action))return reply(400,{error:'invalid'})
     const name=typeof event.name==='string'?event.name.trim().toLowerCase():''

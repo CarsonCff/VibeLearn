@@ -2,8 +2,12 @@
   'use strict'
   const endpoint='https://vibelearn-d1gjm4xe33618a254-1300028860.ap-shanghai.app.tcloudbase.com/web-account'
   const key='vl.course.session.v1'
-  let expires=0, username='', busy=false
+  let expires=0, username='', busy=false, orders={}, admin=false
+  // 付费按科目。语文页会改标题，所以按地址认；其余按标题认。不属于这三科的页面登录即可用。
+  const SUBJECTS={yuwen:'语文',math:'数学',english:'英语'}
+  const subject=location.pathname.endsWith('/yuwen.html')?'yuwen':Object.keys(SUBJECTS).find(k=>document.title.includes(SUBJECTS[k]))
   const signedIn=()=>expires>Date.now()
+  const unlocked=()=>signedIn()&&(!subject||!!orders[subject]?.open)
   const host=document.createElement('div')
   const topBar=document.querySelector('body > header a[aria-label="小学互动课件首页"]')?.parentElement
   if(topBar) {
@@ -36,6 +40,14 @@
       #rules{font-size:13px;line-height:1.6;margin:8px 0}
       #submit{width:100%;border-radius:15px;background:#235eca;color:white;box-shadow:0 4px #163873;padding:12px;margin:18px 0 6px}
       #change{width:100%;color:#2059bc;font-size:15px;margin-top:10px;padding:4px}
+      #pay{text-align:center}#codes{display:grid;grid-template-columns:1fr 1fr;gap:8px}#codes label{display:contents}
+      #codes input{position:absolute;width:0;opacity:0}#codes span{padding:8px;border-radius:12px;background:#e6edfb;color:#2059bc;font-size:15px;cursor:pointer}
+      #codes :checked+span{background:#2059bc;color:#fff}#codes :focus-visible+span{outline:3px solid #79a7ff;outline-offset:2px}
+      #codes img{grid-area:2/1/3/3;justify-self:center;width:200px;border-radius:12px}#codes input:not(:checked)~img{display:none}
+      #code{display:block;font-size:30px;font-weight:900;letter-spacing:4px;line-height:1.3;user-select:all}
+      #list{max-height:50dvh;overflow:auto;font-size:14px}
+      #list div{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #d9dfe8}#list span{flex:1;min-width:0;overflow-wrap:anywhere}
+      #list button{padding:8px 10px;border-radius:10px;background:#e6edfb;color:#2059bc;font-size:14px}
       button:disabled{opacity:.55;cursor:wait} output{display:block;color:#ab331c;font-size:14px;font-weight:650}
       output:not(:empty){margin-top:12px}
       @media(max-width:520px){#entry{padding:7px 10px;font-size:14px}#entry.float{font-size:12px;padding:5px 8px;right:7px} #entry.float svg{display:none}}
@@ -53,6 +65,11 @@
           <p id="rules" hidden>8–80 位，大写字母、小写字母、数字、符号至少选三种。请避开用户名、空格、常见或重复组合。</p>
           <div id="repeat" hidden><label for="confirm">确认密码</label><input id="confirm" type="password" maxlength="80" autocomplete="new-password" placeholder="再输入一次密码"></div>
         </div>
+        <div id="pay" hidden>
+          <div id="codes"><label><input type="radio" name="via" checked><span>微信</span><img alt="微信收款码" data-src="wechat.png"></label><label><input type="radio" name="via"><span>支付宝</span><img alt="支付宝收款码" data-src="alipay.png"></label></div>
+          <p>付款金额填 1 元，备注里填写订单号<b id="code"></b>手机上可先长按或截图保存收款码，再用“扫一扫”从相册识别。</p>
+        </div>
+        <div id="list" hidden></div>
         <output role="status"></output><button id="submit" type="submit"></button>
       </form>
       <button id="change" type="button"></button>
@@ -61,13 +78,30 @@
   const dialog=get('dialog'), form=get('form'), pass=get('#password'), name=get('#name'), confirm=get('#confirm')
   const status=get('output')
   let mode='login'
+  const base=document.currentScript.src
   function render(next) {
     mode=next
-    const reg=mode==='register', profile=mode==='logout'
-    get('#title').textContent=profile?'你好，'+username:reg?'创建学习账号':'登录学习账号'
-    get('#hint').textContent=profile?'全部单元已解锁。使用公共设备时，请在离开前退出。':reg?'无需邮箱或手机号。请用昵称，别填真实姓名。请记好密码，暂不支持找回。':'登录后解锁每学期的全部单元。游客可直接学习前半部分。'
-    get('#fields').hidden=profile
-    name.disabled=pass.disabled=profile
+    const reg=mode==='register', pay=mode==='pay', review=mode==='review', profile=mode==='logout', order=orders[subject]
+    const opened=Object.keys(orders).filter(n=>orders[n].open).map(k=>SUBJECTS[k])
+    get('#title').textContent=pay?'解锁'+SUBJECTS[subject]:review?'核对付款':profile?'你好，'+username:reg?'创建学习账号':'登录学习账号'
+    get('#hint').textContent=pay?`请家长扫码付 1 元，解锁${SUBJECTS[subject]}一至六年级的全部单元。`:review?'对照微信或支付宝账单里的备注订单号。“没收到”会收回权限。':
+      profile?(opened.length?'已解锁：'+opened.join('、')+'。':'还没有解锁科目。')+'使用公共设备时，请在离开前退出。':reg?'无需邮箱或手机号。请用昵称，别填真实姓名。请记好密码，暂不支持找回。':'登录后付 1 元，可解锁一个科目的全部单元。每册前半部分免费。'
+    const member=pay||review||profile
+    get('#fields').hidden=name.disabled=pass.disabled=member
+    get('#pay').hidden=!pay
+    get('#list').hidden=!review
+    if(pay){
+      get('#code').textContent=order.code
+      for(const img of root.querySelectorAll('img:not([src])')){
+        img.onerror=()=>{
+          img.parentElement.remove()
+          const other=get('#codes input')
+          if(other)other.checked=true
+          else status.textContent='收款码没有加载出来，请先不要付款，稍后再试。'
+        }
+        img.src=new URL('pay/'+img.dataset.src,base)
+      }
+    }
     pass.type='password'
     get('#show').textContent='显示'
     pass.autocomplete=reg?'new-password':'current-password'
@@ -75,10 +109,12 @@
     confirm.required=reg
     confirm.disabled=!reg
     get('#repeat').hidden=get('#rules').hidden=!reg
-    pass.value=confirm.value=status.textContent=''
-    get('#submit').textContent=profile?'退出登录':reg?'注册并登录':'登录'
-    get('#change').hidden=profile
-    get('#change').textContent=reg?'已有账号？去登录':'还没有账号？免费注册'
+    pass.value=confirm.value=''
+    status.textContent=!pay?'':order.status==='claimed'?'已提交，正在等待核对。核对后会自动解锁，不用重复付款。':order.status==='rejected'?'没有查到这笔付款。付款后请再点一次“我已付款”。':''
+    get('#submit').hidden=review||pay&&order.status==='claimed'
+    get('#submit').textContent=pay?'我已付款':profile?'退出登录':reg?'注册并登录':'登录'
+    get('#change').hidden=profile?!admin&&unlocked():pay
+    get('#change').textContent=review?'返回':profile?(admin?'核对付款':'付 1 元解锁'+SUBJECTS[subject]):reg?'已有账号？去登录':'还没有账号？免费注册'
   }
   function account(){
     if(busy)return
@@ -86,53 +122,100 @@
     if(!dialog.open)dialog.showModal()
     if(!signedIn())name.focus()
   }
+  // 会话内的请求：期间锁住按钮，出错显示在弹窗里
+  async function run(task){
+    if(busy)return
+    busy=true
+    const buttons=root.querySelectorAll('dialog button')
+    buttons.forEach(b=>b.disabled=true)
+    status.textContent='正在处理…'
+    try{ await task(); if(status.textContent==='正在处理…')status.textContent='' }
+    catch(err){ status.textContent=errors[err.message]||'服务暂时不可用，请稍后重试。' }
+    finally{ busy=false;buttons.forEach(b=>b.disabled=false) }
+  }
+  const member=(action,params)=>api({action,session:sessionStorage.getItem(key),...params})
+  const openPay=async()=>{ activate(await member('order',{subject}),true); if(!unlocked())render('pay') }
+  function pay(){
+    if(busy)return
+    render('logout')
+    if(!dialog.open)dialog.showModal()
+    run(openPay)
+  }
+  function showList({list}){
+    render('review')
+    get('#list').replaceChildren(...list.map(o=>{
+      const row=document.createElement('div'), text=document.createElement('span')
+      text.textContent=`${o.code} · ${SUBJECTS[o.subject]} · ${o.name} · ${new Date(o.at).toLocaleString('zh-CN')} · ${{claimed:'待核对',paid:'已收到',rejected:'没收到'}[o.status]}`
+      row.append(text)
+      for(const [value,label] of [['paid','已收到'],['rejected','没收到']]) if(o.status!==value){
+        const b=document.createElement('button')
+        b.type='button'
+        b.textContent=label
+        b.onclick=()=>run(async()=>showList(await member('review',{code:o.code,status:value})))
+        row.append(b)
+      }
+      return row
+    }))
+    if(!list.length)get('#list').textContent='还没有人提交付款。'
+  }
   get('#entry').onclick=account
   get('#close').onclick=()=>dialog.close()
   dialog.onclose=()=>{form.reset();status.textContent=''}
   dialog.addEventListener('keydown',e=>e.stopPropagation())
-  get('#change').onclick=()=>{render(mode==='login'?'register':'login');name.focus()}
+  get('#change').onclick=()=>{
+    if(mode==='review')return account()
+    if(mode==='logout')return run(admin?async()=>showList(await member('orders')):openPay)
+    render(mode==='login'?'register':'login')
+    name.focus()
+  }
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
   get('#show').onclick=()=>{
     pass.type=pass.type==='password'?'text':'password'
     get('#show').textContent=pass.type==='text'?'隐藏':'显示'
   }
-  const errors={name:'用户名请用字母开头，仅含字母、数字和下划线，共 4–20 位。',weak:'密码太容易猜到。请增加不同字符，避开连续数字和常见词组。',rejected:'用户名或密码不正确。',unavailable:'用户名不可用，请换一个。',limited:'尝试过多，请 10 分钟后再试。',expired:'登录已过期，请重新登录。'}
+  const errors={name:'用户名请用字母开头，仅含字母、数字和下划线，共 4–20 位。',weak:'密码太容易猜到。请增加不同字符，避开连续数字和常见词组。',rejected:'用户名或密码不正确。',unavailable:'用户名不可用，请换一个。',limited:'尝试过多，请 10 分钟后再试。',expired:'登录已过期，请刷新页面重新登录。',denied:'这个账号不能核对付款。'}
   async function api(params){
     const res=await fetch(endpoint,{method:'POST',body:new URLSearchParams(params),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(16000)})
     const data=await res.json()
     if(!res.ok)throw Error(data.error)
     return data
   }
-  function activate(data){
+  function activate(data,keep){
     if(!data.name||!(data.expires>Date.now()))throw Error('expired')
     expires=data.expires
     username=data.name
+    orders=data.orders||{}
+    admin=!!data.admin
     get('#entry span').textContent='我的账号'
     for(const el of document.querySelectorAll('[data-vl-lock]')) el.removeAttribute('data-vl-lock')
     document.querySelectorAll('.vl-unlock,.vl-badge').forEach(el=>el.remove())
-    if(dialog.open)dialog.close()
-    setTimeout(()=>{if(!signedIn())location.reload()},expires-Date.now()+500)
+    lock()
+    if(dialog.open&&(unlocked()||!keep))dialog.close()
+    clearTimeout(timer)
+    timer=setTimeout(()=>{if(!signedIn())location.reload()},expires-Date.now()+500)
   }
-  form.onsubmit=async e=>{
+  let timer=0
+  form.onsubmit=e=>{
     e.preventDefault()
-    if(busy)return
     if(mode==='register' && pass.value!==confirm.value){status.textContent='两次密码不一致。';confirm.focus();return}
-    busy=true
-    get('#close').disabled=get('#submit').disabled=get('#change').disabled=true
-    status.textContent='正在处理…'
-    try{
+    run(async()=>{
+      if(mode==='pay'){
+        activate(await member('claim',{subject}),true)
+        if(!unlocked())render('pay')
+        return
+      }
       if(mode==='logout'){
-        await api({action:'logout',session:sessionStorage.getItem(key)})
+        await member('logout')
         sessionStorage.removeItem(key)
         location.reload()
         return
       }
       const data=await api({action:mode,name:name.value.trim(),password:pass.value})
       sessionStorage.setItem(key,data.session)
-      activate(data)
-    }catch(err){
-      status.textContent=errors[err.message]||'服务暂时不可用，请稍后重试。'
-    }finally{busy=false;get('#close').disabled=get('#submit').disabled=get('#change').disabled=false}
+      activate(data,true)
+      if(!unlocked())await openPay()
+      else if(dialog.open)dialog.close()
+    })
   }
   // 只限制站内单元入口，教材源文件仍公开。数学的分篇共用一个单元号。
   const style=document.createElement('style')
@@ -154,18 +237,18 @@
     el.dataset.vlLock='entry'
     const badge=document.createElement('span')
     badge.className='vl-badge'
-    badge.textContent='🔒登录'
+    badge.textContent=signedIn()?'🔒1元':'🔒登录'
     el.append(badge)
   }
   function lock(){
-    if(signedIn()) return
+    if(unlocked()) return
     for(const el of document.querySelectorAll('section[id]')){
       const n=Number(el.id.match(/^(?:q_)?u(\d+)/)?.[1])
       if(!half || !(n>half) || el.dataset.vlLock) continue
       el.dataset.vlLock='lesson'
       const btn=document.createElement('button')
       btn.className='vl-unlock'
-      btn.textContent='🔒 登录解锁第 '+n+' 单元'
+      btn.textContent=signedIn()?`🔒 付 1 元解锁${SUBJECTS[subject]}全部单元`:'🔒 登录解锁第 '+n+' 单元'
       el.prepend(btn)
     }
     for(const a of document.querySelectorAll('a[href^="#u"],a[href^="#q_u"]')){
@@ -190,10 +273,10 @@
     observer.observe(document.body,{childList:true,subtree:true})
   }
   document.addEventListener('click',e=>{
-    if(!signedIn() && e.target.closest?.('[data-vl-lock]')){
+    if(!unlocked() && e.target.closest?.('[data-vl-lock]')){
       e.preventDefault()
       e.stopImmediatePropagation()
-      account()
+      signedIn()?pay():account()
     }
   },true)
   addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
