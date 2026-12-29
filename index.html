@@ -30,7 +30,11 @@ h1 span:before{content:'';position:absolute;z-index:-1;inset:auto -4px 1px;heigh
 .card{--tint:#d4edff;--accent:var(--blue);--edge:#21509a;background:white;border:3px solid var(--ink);border-radius:32px;box-shadow:0 7px var(--ink);overflow:hidden;display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s}
 .orange{--tint:#ffe7b9;--accent:var(--orange);--edge:#af411b}
 .purple{--accent:#774bc6;--edge:#493085}
+.red{--tint:#ffe3d8;--accent:#c5382b;--edge:#7d1d14}
 .green{--tint:#d2f5e8;--accent:#097e6e;--edge:#07655b}
+#home .grid{grid-template-columns:repeat(3,1fr);gap:24px}
+#home .label{padding:20px}
+#home .yuwen .art:before{inset:auto 0 0;width:auto;height:auto;aspect-ratio:1;border-radius:0;background:url('time-book/assets/mobs.webp') 0 100%/200%}
 #home .history{grid-column:1/-1;flex-direction:row}
 #home .history .art{width:44%;height:240px;flex:none;border-bottom:0;border-right:3px solid var(--ink);background:#d2f5e8 url('time-book/assets/duo.webp') center 27%/cover no-repeat}
 #home .history .art:before{display:none}
@@ -56,7 +60,7 @@ p{font-size:16px;color:#52667e}
 .catalog p{margin-bottom:12px}
 .cover{aspect-ratio:16/9;background:var(--tint) url('assets/english-3a/pep-cover.webp') center/cover;border-bottom:3px solid var(--ink)}
 .books .tag small{font-size:inherit}
-.books .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.books .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
 .books .label{padding:20px;gap:10px}
 .books h2{font-size:clamp(22px,2.6vw,29px)}
 @media(max-width:740px){
@@ -91,6 +95,10 @@ p{font-size:16px;color:#52667e}
  .books .tag{font-size:clamp(11px,3.32vw,14px)}
  .books .label{padding:12px}
 }
+@media(min-width:941px){
+ main:has(.books:target){width:min(92%,1180px)}
+ .books .tag{white-space:nowrap;gap:.4em;padding:5px 10px;font-size:clamp(14px,1.4vw,16px)}
+}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
 </head>
@@ -104,6 +112,108 @@ p{font-size:16px;color:#52667e}
 </svg>小学互动课件</a>
 </header>
 <main>
+<section class="catalog books" id="yuwen">
+<a class="back" href="index.html">← 选学科</a>
+<h1>语文 · <span>选年级</span></h1>
+<div class="grid">
+<a class="card red" href="yuwen.html?yw1a">
+<div class="cover" style="background-image:url(time-book/assets/land.webp)"></div>
+<div class="label">
+<span class="tag">一年级上册<small>· 8 单元</small></span>
+<h2>语文墨香谷</h2>
+<p>点亮汉字灯笼、开拼音小火车、背古诗。每天复习十张，擦掉墨团怪！</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card green" href="yuwen.html?yw1b">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw1b.svg)"></div>
+<div class="label">
+<span class="tag">一年级下册<small>· 8 单元</small></span>
+<h2>种字农场</h2>
+<p>学一个字种一颗种子，隔天还记得就开花结果。认字族大树，学会查字典。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card" href="yuwen.html?yw2a">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw2a.svg)"></div>
+<div class="label">
+<span class="tag">二年级上册<small>· 8 单元</small></span>
+<h2>坐火车游中国</h2>
+<p>一站一处好风景。检票、盖章、集邮票，用部首把字从字典里找出来。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card orange" href="yuwen.html?yw2b">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw2b.svg)"></div>
+<div class="label">
+<span class="tag">二年级下册<small>· 8 单元</small></span>
+<h2>奇妙小镇</h2>
+<p>学会的字就是店里的宝贝。逛形旁厨房、过传统节日，把街开得热热闹闹。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card purple" href="yuwen.html?yw3a">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw3a.svg)"></div>
+<div class="label">
+<span class="tag">三年级上册<small>· 8 单元</small></span>
+<h2>预测侦探社</h2>
+<p>抓住线索，猜猜后面会怎样。破疑案、找假笔迹，读书越读越上瘾。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card red" href="yuwen.html?yw3b">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw3b.svg)"></div>
+<div class="label">
+<span class="tag">三年级下册<small>· 8 单元</small></span>
+<h2>寓言小剧场</h2>
+<p>上台演寓言，坐堂断是非。读懂小故事里的大道理，再编一出自己的戏。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card green" href="yuwen.html?yw4a">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw4a.svg)"></div>
+<div class="label">
+<span class="tag">四年级上册<small>· 8 单元</small></span>
+<h2>山海神话录</h2>
+<p>跟着盘古、精卫翻山越海。学会提好问题，还能亲手排一场田忌赛马。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card" href="yuwen.html?yw4b">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw4b.svg)"></div>
+<div class="label">
+<span class="tag">四年级下册<small>· 8 单元</small></span>
+<h2>诗与星空站</h2>
+<p>用诗人的眼睛看星星，也用科学家的眼睛看。写小诗，画游览路线。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card orange" href="yuwen.html?yw5a">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw5a.svg)"></div>
+<div class="label">
+<span class="tag">五年级上册<small>· 8 单元</small></span>
+<h2>民间故事客栈</h2>
+<p>快读、缩写、创造性复述。南来北往的客人，都等你开口讲故事。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card red" href="yuwen.html?yw5b">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw5b.svg)"></div>
+<div class="label">
+<span class="tag">五年级下册<small>· 8 单元</small></span>
+<h2>名著英雄榜</h2>
+<p>会武松、访孔明、随悟空闯关，再到汉字王国猜字谜、破歇后语。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card purple" href="yuwen.html?yw6a">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw6a.svg)"></div>
+<div class="label">
+<span class="tag">六年级上册<small>· 8 单元</small></span>
+<h2>思辨任务局</h2>
+<p>带着目的去读，拿出证据说话。画情节曲线，关停谣言机器。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+<a class="card green" href="yuwen.html?yw6b">
+<div class="cover" style="background-image:url(assets/yuwen/scene/yw6b.svg)"></div>
+<div class="label">
+<span class="tag">六年级下册<small>· 6 单元</small></span>
+<h2>毕业远征</h2>
+<p>飞花令、名著竞猜、六年总复习。把学过的本领带上，去山顶看日出。</p>
+<span class="action">开始冒险 →</span>
+</div></a>
+</div>
+</section>
 <section class="catalog" id="math">
 <a class="back" href="index.html">← 选学科</a>
 <h1>数学 · <span>选教材版本</span></h1>
@@ -280,6 +390,9 @@ p{font-size:16px;color:#52667e}
 <section id="home">
 <h1>今天想学<span>什么</span>？</h1>
 <div class="grid">
+<a class="card red yuwen" href="#yuwen">
+<div class="art" aria-hidden="true"><b>语</b><b>文</b><b>字</b></div>
+<div class="label"><div><h2>语文</h2><p>一到六年级 · 全国统一教材</p></div><span class="go">→</span></div></a>
 <a class="card" href="#math">
 <div class="art" aria-hidden="true">
 <svg viewBox="0 0 300 265">

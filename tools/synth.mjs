@@ -25,19 +25,22 @@ export function voiceFor(text) {
   return { voice: 'en-US-AnaNeural', pitch: '+10Hz', rate: '-8%' }
 }
 
-/** 把一条合成好的原始 mp3 转成课件要的格式，按内容哈希落盘，返回相对路径。 */
-function finish(raw) {
-  const out = raw + '.out.mp3'
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-af', TRIM,
-    '-ar', '24000', '-ac', '1', '-c:a', 'libmp3lame', '-q:a', '4', out], { stdio: 'pipe' })
-  const bytes = fs.readFileSync(out)
-  fs.rmSync(raw, { force: true }); fs.rmSync(out, { force: true })
-  if (bytes.length < 1200) return null
-  const rel = 'assets/english-3a/voice/' +
-    crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.mp3'
-  const abs = path.join(ROOT, rel)
-  if (!fs.existsSync(abs)) fs.writeFileSync(abs, bytes)
-  return rel
+/** 把一批合成好的原始 mp3 转成课件要的格式，按内容哈希落盘，返回相对路径（过短的为 null）。
+ *  一次 ffmpeg 处理整批：每条单独起进程，光启动就要一秒。 */
+function finish(raws, dir = 'assets/english-3a/voice/') {
+  const outs = raws.map(r => r + '.out.mp3')
+  execFileSync('ffmpeg', ['-v', 'error', '-y', ...raws.flatMap(r => ['-i', r]),
+    ...outs.flatMap((o, i) => ['-map', i + ':a', '-af', TRIM,
+      '-ar', '24000', '-ac', '1', '-c:a', 'libmp3lame', '-q:a', '4', o])], { stdio: 'pipe' })
+  return raws.map((raw, i) => {
+    const bytes = fs.readFileSync(outs[i])
+    fs.rmSync(raw, { force: true }); fs.rmSync(outs[i], { force: true })
+    if (bytes.length < 1200) return null
+    const rel = dir + crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.mp3'
+    const abs = path.join(ROOT, rel)
+    if (!fs.existsSync(abs)) fs.writeFileSync(abs, bytes)
+    return rel
+  })
 }
 
 /** 合成一条（给单测和零星补漏用）。 */
@@ -47,13 +50,13 @@ export function synth(text) {
   const spoken = text.startsWith('@') ? text.slice(1) : text
   execFileSync('python', ['-m', 'edge_tts', '--voice', voice,
     `--pitch=${pitch}`, `--rate=${rate}`, '--text', spoken, '--write-media', raw], { stdio: 'pipe' })
-  const rel = finish(raw)
+  const [rel] = finish([raw])
   if (!rel) throw new Error('合成结果过短：' + text)
   return rel
 }
 
 /** 批量补齐；bank 会被就地补上新条目。返回新合成的条数。 */
-export function fill(keys, bank, log = () => {}) {
+export function fill(keys, bank, log = () => {}, dir) {
   const todo = [...keys].filter(k => !bank.has(k))
   let made = 0
   for (let at = 0; at < todo.length; at += BATCH) {
@@ -70,9 +73,10 @@ export function fill(keys, bank, log = () => {}) {
     chunk.forEach((text, i) => {
       const r = okFlags.get(i)
       if (!r?.ok) throw new Error(`「${text}」合成失败：${r?.why || '没有结果'}`)
-      const rel = finish(jobs[i].raw)
-      if (!rel) throw new Error(`「${text}」合成结果过短`)
-      bank.set(text, rel); made++
+    })
+    finish(jobs.map(j => j.raw), dir).forEach((rel, i) => {
+      if (!rel) throw new Error(`「${chunk[i]}」合成结果过短`)
+      bank.set(chunk[i], rel); made++
     })
     log(`  已合成 ${made}/${todo.length} 条`)
   }

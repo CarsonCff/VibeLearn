@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>语文 · 统编版</title>
+<link rel="stylesheet" href="assets/yuwen/style.css">
+</head>
+<body>
+<main id="app"><p class="wait">正在翻开课本…</p></main>
+<div id="toast" role="status"></div>
+<noscript>请用支持 JavaScript 的浏览器打开。</noscript>
+<script>
+// 十二册共用这一个页面：yuwen.html?yw3a 打开三年级上册
+const slug = /^\?(yw[1-6][ab])/.exec(location.search)?.[1] || 'yw1a'
+for (const f of ['hanzi-writer.min', slug + '-strokes', slug + '-voice', slug, 'engine']) document.write(`<script src="assets/yuwen/${f}.js"><\/script>`)
+</script>
+</body>
+</html>
