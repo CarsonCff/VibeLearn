@@ -237,7 +237,7 @@
     el.dataset.vlLock='entry'
     const badge=document.createElement('span')
     badge.className='vl-badge'
-    badge.textContent=signedIn()?'🔒1元':'🔒登录'
+    badge.textContent='🔒'
     el.append(badge)
   }
   function lock(){
