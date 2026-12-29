@@ -50,7 +50,7 @@
           <label for="name">用户名</label><input id="name" name="username" pattern="[A-Za-z][A-Za-z0-9_]{3,19}" title="字母开头，4 至 20 位字母、数字或下划线" required maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="字母开头，4–20 位字母、数字或 _">
           <label for="password">密码</label>
           <div class="pass"><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="80" placeholder="请输入密码"><button id="show" type="button">显示</button></div>
-          <p id="rules" hidden>12–80 位，大写字母、小写字母、数字、符号至少选三种。请避开用户名、空格、常见或重复组合。</p>
+          <p id="rules" hidden>8–80 位，大写字母、小写字母、数字、符号至少选三种。请避开用户名、空格、常见或重复组合。</p>
           <div id="repeat" hidden><label for="confirm">确认密码</label><input id="confirm" type="password" maxlength="80" autocomplete="new-password" placeholder="再输入一次密码"></div>
         </div>
         <output role="status"></output><button id="submit" type="submit"></button>
@@ -71,7 +71,7 @@
     pass.type='password'
     get('#show').textContent='显示'
     pass.autocomplete=reg?'new-password':'current-password'
-    pass.minLength=reg?12:1
+    pass.minLength=reg?8:1
     confirm.required=reg
     confirm.disabled=!reg
     get('#repeat').hidden=get('#rules').hidden=!reg

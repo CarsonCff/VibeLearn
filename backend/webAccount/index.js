@@ -23,7 +23,7 @@ async function db(params) {
 }
 function strong(password,name) {
   const p=password.toLowerCase()
-  return password.length>=12 && password.length<=80 && !/\s/.test(password) &&
+  return password.length>=8 && password.length<=80 && !/\s/.test(password) &&
     [/[a-z]/,/[A-Z]/,/[0-9]/,/[^a-zA-Z0-9]/].filter(r=>r.test(password)).length>=3 &&
     new Set(p).size>=7 && !p.includes(name) &&
     !/(?:password|qwerty|123456|abcdef|vibelearn|admin123|iloveyou|letmein|(.)\1{4}|^(.{1,6})\2+$)/.test(p)

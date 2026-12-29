@@ -19,8 +19,8 @@ test('账号格式、弱密码、服务端会话与退出',async t=>{
     if(p.op==='logout')sessions.delete(p.sid)
     return {ok:true,json:async()=>out}
   })
-  const user={action:'register',name:'TestOwl',password:'River8!Cedar57'}
-  for(const password of ['123456789012','Password!12345','aAaAaA1!aAaAaA1!','Testowl#2098!','qwertyAv3!igM']){
+  const user={action:'register',name:'TestOwl',password:'Ra5!dW9q'}
+  for(const password of ['Ra5!dW9','123456789012','Password!12345','aAaAaA1!aAaAaA1!','Testowl#2098!','qwertyAv3!igM']){
     assert.equal((await main({...user,password})).statusCode,400)
   }
   assert.equal((await main({...user,name:'1bad'})).statusCode,400)
